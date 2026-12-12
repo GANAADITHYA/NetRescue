@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NetRescue — Self-Healing Network Simulator</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --radius: 8px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--primary);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-title strong {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .brand-title span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 0 14px;
+      height: 100%;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+      background: transparent;
+    }
+
+    .top-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #sim-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .muted { color: var(--text-muted); font-size: 12px; }
+
+    /* Form Controls & Buttons */
+    button, select, input {
+      font: inherit;
+      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 11px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.btn-danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fff5f5;
+    }
+
+    button.btn-danger:hover:not(:disabled) {
+      background: var(--red-soft);
+    }
+
+    button.btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 10px 0 4px;
+    }
+
+    label:first-child { margin-top: 0; }
+
+    /* Badges & Status Banners */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .badge-green { background: var(--green-soft); color: #15803d; }
+    .badge-blue { background: var(--primary-soft); color: #1d4ed8; }
+    .badge-amber { background: var(--amber-soft); color: #b45309; }
+    .badge-red { background: var(--red-soft); color: #b91c1c; }
+    .badge-grey { background: var(--surface-muted); color: var(--text-secondary); }
+
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+
+    .alert-banner.show { display: flex; }
+    .alert-banner.alert-red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-banner.alert-amber { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    /* Simulator Page Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Simulator Workspace: 70% topology / 30% collapsible configuration */
+    .sim-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-workspace.config-collapsed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sim-workspace.config-collapsed .config-sidebar {
+      display: none;
+    }
+
+    .canvas-card {
+      padding: 14px 16px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-dashed {
+      width: 12px;
+      border-top: 2px dashed var(--red);
+      display: inline-block;
+    }
+
+    svg#graph {
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+      background-color: #fbfdff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: block;
+    }
+
+    /* Essential Metrics Bar (4 items) */
+    .essential-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Config Sidebar */
+    .config-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-sidebar select,
+    .config-sidebar input,
+    .config-sidebar button {
+      width: 100%;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .selection-box {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .selection-box strong { color: #1e40af; }
+
+    details.section-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+
+    details.section-box summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    /* Collapsible Event Log below topology */
+    .event-log-panel {
+      margin-top: 14px;
+    }
+
+    .event-log-panel summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #logs {
+      margin-top: 10px;
+      max-height: 190px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-muted);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tr.rt-changed {
+      background: #fffbeb;
+    }
+
+    tr.rt-changed td:first-child {
+      border-left: 3px solid var(--amber);
+    }
+
+    .rt-note {
+      font-size: 11px;
+      color: #b45309;
+      margin-left: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: var(--surface-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: 6px;
+    }
+
+    /* Routing Tables Page */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .info-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .info-list li { margin-bottom: 6px; }
+
+    #routing-logs {
+      max-height: 240px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .log-line {
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Performance Analysis Page */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+
+    .kpi-card small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi-card b {
+      display: block;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .kpi-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    svg.chart-svg {
+      width: 100%;
+      height: auto;
+      min-height: 150px;
+      background: #fbfdff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: block;
+    }
+
+    .scroll-box {
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    .tooltip-hint {
+      border-bottom: 1px dotted var(--text-muted);
+      cursor: help;
+    }
+
+    @media (max-width: 1100px) {
+      .sim-workspace { grid-template-columns: 1fr; }
+      .essential-metrics { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 8px 14px; height: auto; flex-wrap: wrap; }
+      .nav-tab { padding: 10px 10px; }
+      .essential-metrics, .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">NR</div>
+      <div class="brand-title">
+        <strong>NetRescue</strong>
+        <span>Self-Healing Network Simulator</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary navigation">
+      <button class="nav-tab active" data-page="simulator">Simulator</button>
+      <button class="nav-tab" data-page="routing">Routing Tables</button>
+      <button class="nav-tab" data-page="analysis">Performance Analysis</button>
+    </nav>
+
+    <div class="top-status">
+      <span id="sim-clock" title="Current discrete-event simulation clock in milliseconds">t = 0.0 ms</span>
+      <span id="conv-badge" class="badge badge-green" title="Indicates whether all routers have settled on current routing tables">Converged</span>
+      <span id="status" class="badge badge-blue">Ready</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PAGE 1: SIMULATOR -->
+    <section id="page-simulator" class="page active">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="protocol" class="toolbar-label tooltip-hint" title="Link State floods LSAs and runs Dijkstra per router; Distance Vector exchanges neighbor vectors using distributed Bellman-Ford">Routing Algorithm</label>
+          <select id="protocol">
+            <option value="link-state">Link State (Dijkstra)</option>
+            <option value="distance-vector">Distance Vector (Bellman-Ford)</option>
+          </select>
+
+          <button class="btn-primary" id="start">Start</button>
+          <button id="stop" disabled>Pause</button>
+          <button id="resume" disabled style="display:none">Resume</button>
+          <button id="step" title="Advance simulation by one discrete event">Step</button>
+          <button id="reset">Reset</button>
+        </div>
+
+        <div class="toolbar-group">
+          <label for="speed" class="toolbar-label">Speed</label>
+          <select id="speed">
+            <option value="0.1">0.1x</option>
+            <option value="0.25">0.25x</option>
+            <option value="0.5" selected>0.5x</option>
+            <option value="1">1x</option>
+            <option value="2">2x</option>
+            <option value="5">5x</option>
+          </select>
+          <button id="toggle-config" class="btn-sm">Hide Configuration</button>
+        </div>
+      </div>
+
+      <div id="network-alert" class="alert-banner" role="status">
+        <span id="network-alert-text"></span>
+      </div>
+
+      <div id="sim-workspace" class="sim-workspace">
+        <div>
+          <div class="card canvas-card">
+            <div class="card-header">
+              <h2 class="card-title">Network Topology</h2>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background:#16a34a"></span>Active route</span>
+                <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>Available</span>
+                <span class="legend-item"><span class="swatch-dashed"></span>Failed</span>
+                <span class="legend-item"><span class="swatch" style="background:#d97706"></span>Congested</span>
+                <span class="legend-item"><span class="swatch" style="background:#2563eb"></span>Selected</span>
+              </div>
+            </div>
+
+            <svg id="graph" viewBox="0 0 800 400" aria-label="Interactive network topology"></svg>
+
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px">
+              <span class="muted">Click any router or link to inspect or modify its properties.</span>
+              <span id="next-event" class="muted"></span>
+            </div>
+
+            <div class="essential-metrics">
+              <div class="stat-box">
+                <div class="stat-label">Active Route</div>
+                <div class="stat-value" id="route">R1 → R2 → R3 → R6</div>
+                <div class="stat-sub" id="cost">Base path latency: 30 ms</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label tooltip-hint" title="Ratio of packets successfully delivered to total packets generated">Packet Delivery Ratio</div>
+                <div class="stat-value" id="delivery-ratio">0.0%</div>
+                <div class="stat-sub" id="delivery">0 / 0 packets</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label tooltip-hint" title="Mean end-to-end simulation delay from packet creation to delivery">Average Latency</div>
+                <div class="stat-value" id="latency">0.0 ms</div>
+                <div class="stat-sub" id="loss">0.0% packet loss</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label tooltip-hint" title="Simulated time taken for routing tables to converge after a topology change">Recovery Time</div>
+                <div class="stat-value" id="recovery">—</div>
+                <div class="stat-sub" id="algo-time">Algo CPU: —</div>
+              </div>
+            </div>
+          </div>
+
+          <details class="card event-log-panel">
+            <summary>
+              <span>Event Log <span id="log-count" class="muted">(0 events)</span></span>
+              <span class="muted">Click to expand / collapse</span>
+            </summary>
+            <div id="logs" aria-live="polite"></div>
+          </details>
+        </div>
+
+        <aside class="config-sidebar">
+          <div class="card" id="inspector-card">
+            <div class="card-header" style="margin-bottom:8px">
+              <h2 class="card-title">Selected Element</h2>
+              <span id="selected-badge" class="badge badge-blue">Router R1</span>
+            </div>
+            <div id="selected-details" class="selection-box"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px">Configuration</h2>
+
+            <div class="form-row-2">
+              <div>
+                <label for="src">Source</label>
+                <select id="src"></select>
+              </div>
+              <div>
+                <label for="dst">Destination</label>
+                <select id="dst"></select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="rate">Rate (pkt/s)</label>
+                <input id="rate" type="number" min="1" max="20" value="5">
+              </div>
+              <div>
+                <label for="detect-delay" class="tooltip-hint" title="Simulated delay before adjacent routers detect a failure">Detect Delay (ms)</label>
+                <input id="detect-delay" type="number" min="0" max="1000" value="25">
+              </div>
+            </div>
+
+            <label for="policy" class="tooltip-hint" title="Shortest latency uses base link ms; Congestion-aware penalizes background traffic">Routing Policy</label>
+            <select id="policy">
+              <option value="latency">Shortest latency</option>
+              <option value="adaptive">Congestion-aware</option>
+            </select>
+
+            <details class="section-box" open>
+              <summary>Failure &amp; Congestion Controls</summary>
+              <label for="target">Failure Target</label>
+              <select id="target"></select>
+              <div class="btn-stack">
+                <button class="btn-danger" id="fail">Toggle Failure / Restore</button>
+                <div class="form-row-2">
+                  <button id="random">Random Failure</button>
+                  <button id="restore">Restore All</button>
+                </div>
+              </div>
+
+              <label for="cong">Congestion Target</label>
+              <select id="cong"></select>
+              <button id="load" style="margin-top:4px">Toggle Background Congestion</button>
+            </details>
+
+            <details class="section-box">
+              <summary>Topology Editor (Add / Edit Routers &amp; Links)</summary>
+              <label for="nodeid">Router ID</label>
+              <input id="nodeid" placeholder="e.g. R7" maxlength="12">
+              <div class="form-row-2">
+                <button id="addnode">Add Router</button>
+                <button id="delnode">Remove Router</button>
+              </div>
+
+              <label for="from">Link Endpoints</label>
+              <div class="form-row-2">
+                <select id="from"></select>
+                <select id="to"></select>
+              </div>
+
+              <div class="form-row-2">
+                <div>
+                  <label for="weight">Latency (ms)</label>
+                  <input id="weight" type="number" min="1" max="1000" value="15">
+                </div>
+                <div>
+                  <label for="cap">Capacity (pkt/s)</label>
+                  <input id="cap" type="number" min="1" max="100" value="10">
+                </div>
+              </div>
+              <div class="form-row-2" style="margin-top:6px">
+                <button id="addlink">Add / Update Link</button>
+                <button id="dellink">Remove Link</button>
+              </div>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ROUTING TABLES -->
+    <section id="page-routing" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Router Routing Table</h2>
+            <span id="rt-summary" class="muted"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label for="inspect-router" style="margin:0">Inspect Router</label>
+            <select id="inspect-router"></select>
+          </div>
+        </div>
+        <div id="routing-table"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Active Routing Protocol Details</h2>
+            <span id="proto-badge" class="badge badge-blue">Link State</span>
+          </div>
+          <div id="protocol-info"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Routing Update Events</h2>
+            <span id="routing-log-count" class="muted">0 updates</span>
+          </div>
+          <div id="routing-logs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: PERFORMANCE ANALYSIS -->
+    <section id="page-analysis" class="page">
+      <div class="card-header" style="margin-bottom:14px">
+        <div>
+          <h2 class="card-title" style="font-size:16px">Performance Analysis</h2>
+          <span class="muted">Measured metrics from the current discrete-event simulation run</span>
+        </div>
+        <button class="btn-primary" id="export">Export Report (JSON)</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>Packets Delivered / Sent</small>
+          <b id="pa-delivery">0 / 0</b>
+          <span id="pa-ratio">Delivery ratio: 0.0%</span>
+        </div>
+        <div class="kpi-card">
+          <small>Packet Loss</small>
+          <b id="pa-loss">0.0%</b>
+          <span id="pa-lost-count">0 packets dropped</span>
+        </div>
+        <div class="kpi-card">
+          <small>Average End-to-End Latency</small>
+          <b id="pa-latency">0.0 ms</b>
+          <span>Measured over delivered packets</span>
+        </div>
+        <div class="kpi-card">
+          <small>Last Convergence Time</small>
+          <b id="pa-recovery">—</b>
+          <span id="pa-algo-time">Algo CPU time: —</span>
+        </div>
+        <div class="kpi-card">
+          <small>Routing Control Overhead</small>
+          <b id="control-count">0</b>
+          <span id="control-split">0 LSA · 0 DV</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Throughput (Delivered Packets / Simulated Second)</h2>
+            <span id="throughput" class="muted">Latest: 0 pkt/s</span>
+          </div>
+          <div id="throughput-wrap">
+            <svg id="chart" class="chart-svg" viewBox="0 0 800 180"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Packet End-to-End Delay (Recent Delivered Packets)</h2>
+            <span id="delay-chart-summary" class="muted">No samples yet</span>
+          </div>
+          <div id="delay-chart-wrap">
+            <svg id="delay-chart" class="chart-svg" viewBox="0 0 800 180"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Failure Recovery &amp; Convergence History</h2>
+            <span id="recovery-count" class="muted">0 events</span>
+          </div>
+          <div id="recovery-history" class="scroll-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Link Telemetry</h2>
+            <span class="muted">Current load vs. capacity</span>
+          </div>
+          <div id="links" class="scroll-box"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <h2 class="card-title">Packet Trace</h2>
+          <span id="pkt-summary" class="muted">0 total · 0 in flight</span>
+        </div>
+        <div id="packets" class="scroll-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/event-queue.js"></script>
+  <script src="js/routing-table.js"></script>
+  <script src="js/protocols.js"></script>
+  <script src="js/sim-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
